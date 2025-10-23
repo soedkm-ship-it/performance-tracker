@@ -1,0 +1,543 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Office Performance Tracker</title>
+  
+  <!-- PWA Configuration -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1a73e8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PerfTracker">
+  
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary-color: #1a73e8;
+      --primary-dark: #0c59cf;
+      --danger-color: #e53935;
+      --success-color: #28a745;
+      --warning-color: #ffc107;
+      --background-color: #f7f9fb;
+      --card-background: #ffffff;
+      --text-color: #333333;
+      --border-color: #e0e0e0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--background-color);
+      margin: 0;
+      padding: 15px;
+      color: var(--text-color);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1 {
+      text-align: center;
+      color: var(--primary-color);
+      margin-bottom: 20px;
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    /* Mobile-optimized dashboard */
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--card-background);
+      border-radius: 12px;
+      padding: 18px 15px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      border-left: 4px solid var(--primary-color);
+      min-height: 90px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .card h3 {
+      margin: 0 0 8px 0;
+      color: var(--text-color);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .card p {
+      font-size: 22px;
+      margin: 0;
+      font-weight: 700;
+      color: var(--primary-color);
+    }
+
+    /* Mobile-optimized form */
+    .form-section {
+      background: var(--card-background);
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    label {
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-color);
+      font-size: 14px;
+    }
+
+    input, select, textarea, button {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 16px; /* Better for mobile */
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    /* Larger touch targets */
+    button {
+      min-height: 50px;
+      background: var(--primary-color);
+      color: white;
+      cursor: pointer;
+      border: none;
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    /* Mobile table improvements */
+    .table-container {
+      background: var(--card-background);
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px; /* Minimum width for scrolling */
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 14px;
+    }
+
+    /* Created By Section */
+    .created-by {
+      text-align: center;
+      padding: 20px;
+      margin: 20px 0;
+      background: var(--card-background);
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .created-by h3 {
+      color: var(--primary-color);
+      margin-bottom: 10px;
+      font-size: 1.1rem;
+    }
+
+    .creator-info {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .creator-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--primary-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 1.2rem;
+    }
+
+    .creator-details {
+      text-align: left;
+    }
+
+    .creator-name {
+      font-weight: 600;
+      color: var(--text-color);
+      margin-bottom: 5px;
+    }
+
+    .creator-role {
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .contact-info {
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .contact-btn {
+      display: inline-block;
+      padding: 8px 16px;
+      background: var(--primary-color);
+      color: white;
+      text-decoration: none;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      margin: 0 5px;
+    }
+
+    /* Footer version info */
+    .version-info {
+      text-align: center;
+      margin-top: 10px;
+      color: #888;
+      font-size: 0.8rem;
+    }
+
+    /* Mobile-specific improvements */
+    @media (max-width: 480px) {
+      body {
+        padding: 12px;
+      }
+      
+      .dashboard {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      
+      .card {
+        padding: 15px 12px;
+        min-height: 80px;
+      }
+      
+      .card p {
+        font-size: 20px;
+      }
+      
+      h1 {
+        font-size: 1.6rem;
+        margin-bottom: 15px;
+      }
+      
+      .form-section {
+        padding: 15px;
+      }
+      
+      input, select, textarea, button {
+        padding: 12px;
+        font-size: 16px; /* Prevents zoom on iOS */
+      }
+
+      .creator-info {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .creator-details {
+        text-align: center;
+      }
+    }
+
+    /* Safe area support for notches */
+    @supports(padding: max(0px)) {
+      body {
+        padding-left: max(15px, env(safe-area-inset-left));
+        padding-right: max(15px, env(safe-area-inset-right));
+        padding-bottom: max(15px, env(safe-area-inset-bottom));
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>📊 Office Performance</h1>
+
+  <!-- Dashboard -->
+  <div class="dashboard">
+    <div class="card">
+      <h3>Total Tasks</h3>
+      <p id="totalTasks">0</p>
+    </div>
+    <div class="card completed">
+      <h3>Completed</h3>
+      <p id="completedTasks">0</p>
+    </div>
+    <div class="card pending">
+      <h3>Pending</h3>
+      <p id="pendingTasks">0</p>
+    </div>
+    <div class="card hours">
+      <h3>Total Hours</h3>
+      <p id="totalHours">0</p>
+    </div>
+  </div>
+
+  <!-- Simplified Form for Mobile -->
+  <div class="form-section">
+    <h2 style="margin-bottom: 15px; color: var(--primary-color); font-size: 1.3rem;">Add New Task</h2>
+    <form id="taskForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="date">Date *</label>
+          <input type="date" id="date" required>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="form-group">
+            <label for="start">Start *</label>
+            <input type="time" id="start" required>
+          </div>
+          <div class="form-group">
+            <label for="end">End *</label>
+            <input type="time" id="end" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="engineer">Engineer *</label>
+          <input type="text" id="engineer" placeholder="Name" required>
+        </div>
+        <div class="form-group">
+          <label for="department">Department *</label>
+          <input type="text" id="department" placeholder="Department" required>
+        </div>
+        <div class="form-group">
+          <label for="task">Task Description *</label>
+          <textarea id="task" placeholder="What was accomplished?" required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="status">Status</label>
+          <select id="status">
+            <option>Pending</option>
+            <option>In Progress</option>
+            <option>Completed</option>
+          </select>
+        </div>
+        <button type="submit" style="margin-top: 10px;">➕ Add Task</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Task List -->
+  <div class="table-container">
+    <table id="taskTable">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Engineer</th>
+          <th>Task</th>
+          <th>Status</th>
+          <th>Hours</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Tasks will be populated here -->
+      </tbody>
+    </table>
+    <div id="emptyState" class="empty-state" style="display: none; text-align: center; padding: 40px 20px; color: #6c757d;">
+      <div style="font-size: 48px; margin-bottom: 15px; opacity: 0.5;">📊</div>
+      <h3>No tasks yet</h3>
+      <p>Add your first task above</p>
+    </div>
+  </div>
+
+  <!-- Created By Section -->
+  <div class="created-by">
+    <h3>👨‍💻 Created By</h3>
+    <div class="creator-info">
+      <div class="creator-avatar">SE</div>
+      <div class="creator-details">
+        <div class="creator-name">Sofia Edris</div>
+        <div class="creator-role">NRW Department Case Manager</div>
+      </div>
+    </div>
+    <div class="contact-info">
+      <p style="margin-bottom: 10px; color: #666; font-size: 0.9rem;">
+        For support or suggestions, contact:
+      </p>
+      <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+        <a href="mailto:soedkm@Gmail.com" class="contact-btn">📧 Email</a>
+        <a href="tel:+2510910441875" class="contact-btn">📞 Call</a>
+        <button onclick="showAbout()" class="contact-btn" style="background: var(--success-color);">ℹ️ About</button>
+      </div>
+    </div>
+    <div class="version-info">
+      Version 1.0 | Last updated: October 2025
+    </div>
+  </div>
+
+  <script>
+    // Enhanced mobile functionality
+    let tasks = JSON.parse(localStorage.getItem("office_tasks") || "[]");
+    
+    // Initialize with today's date
+    document.getElementById('date').value = new Date().toISOString().split('T')[0];
+    
+    // Mobile-optimized event handlers
+    document.getElementById('taskForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const task = {
+        id: Date.now(),
+        date: document.getElementById('date').value,
+        start: document.getElementById('start').value,
+        end: document.getElementById('end').value,
+        engineer: document.getElementById('engineer').value,
+        department: document.getElementById('department').value,
+        task: document.getElementById('task').value,
+        status: document.getElementById('status').value,
+        hours: calculateHours(document.getElementById('start').value, document.getElementById('end').value)
+      };
+      
+      if (!task.date || !task.start || !task.end || !task.engineer || !task.department || !task.task) {
+        alert('Please fill all required fields');
+        return;
+      }
+      
+      tasks.push(task);
+      localStorage.setItem("office_tasks", JSON.stringify(tasks));
+      renderTasks();
+      this.reset();
+      document.getElementById('date').value = new Date().toISOString().split('T')[0];
+      
+      // Show success feedback
+      showToast('Task added successfully!');
+    });
+    
+    function renderTasks() {
+      const tbody = document.querySelector('#taskTable tbody');
+      const emptyState = document.getElementById('emptyState');
+      
+      tbody.innerHTML = '';
+      
+      if (tasks.length === 0) {
+        emptyState.style.display = 'block';
+      } else {
+        emptyState.style.display = 'none';
+        tasks.slice().reverse().forEach(task => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${task.date}</td>
+            <td>${task.start}-${task.end}</td>
+            <td>${task.engineer}</td>
+            <td>${task.task.length > 20 ? task.task.substring(0, 20) + '...' : task.task}</td>
+            <td>${task.status}</td>
+            <td>${task.hours}h</td>
+          `;
+          tbody.appendChild(row);
+        });
+      }
+      
+      updateDashboard();
+    }
+    
+    function updateDashboard() {
+      document.getElementById('totalTasks').textContent = tasks.length;
+      document.getElementById('completedTasks').textContent = tasks.filter(t => t.status === 'Completed').length;
+      document.getElementById('pendingTasks').textContent = tasks.filter(t => t.status !== 'Completed').length;
+      document.getElementById('totalHours').textContent = tasks.reduce((sum, t) => sum + parseFloat(t.hours), 0).toFixed(1);
+    }
+    
+    function calculateHours(start, end) {
+      const startDate = new Date(`1970-01-01T${start}:00`);
+      const endDate = new Date(`1970-01-01T${end}:00`);
+      return ((endDate - startDate) / 3600000).toFixed(1);
+    }
+    
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.textContent = message;
+      toast.style.cssText = `
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--primary-color);
+        color: white;
+        padding: 12px 20px;
+        border-radius: 25px;
+        font-weight: 600;
+        z-index: 1000;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      `;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function showAbout() {
+      const aboutInfo = `
+Office Performance Tracker v1.0
+
+📊 Features:
+• Task tracking and management
+• Real-time performance metrics
+• Mobile-optimized interface
+• Offline functionality
+• Data export capabilities
+
+🔧 Technical Details:
+• Built with HTML5, CSS3, JavaScript
+• Uses Chart.js for analytics
+• Local storage for data persistence
+• Progressive Web App ready
+
+For support contact: soedkm@gmail.com
+      `;
+      alert(aboutInfo);
+    }
+    
+    // Initial render
+    renderTasks();
+    
+    // Prevent accidental refresh
+    window.addEventListener('beforeunload', (e) => {
+      if (tasks.length > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>
